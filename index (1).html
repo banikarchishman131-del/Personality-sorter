@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Personality Sorter</title>
+  <style>
+    /* ── Reset & Base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #ffffff;
+      --bg2:       #f5f5f3;
+      --bg3:       #ededea;
+      --text:      #1a1a1a;
+      --text2:     #6b6b6b;
+      --border:    rgba(0,0,0,0.12);
+      --border2:   rgba(0,0,0,0.22);
+      --accent:    #7F77DD;
+      --accent-bg: #EEEDFE;
+      --accent-tx: #3C3489;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg:        #1c1c1a;
+        --bg2:       #252523;
+        --bg3:       #2e2e2b;
+        --text:      #f0ede8;
+        --text2:     #9a9790;
+        --border:    rgba(255,255,255,0.10);
+        --border2:   rgba(255,255,255,0.20);
+        --accent-bg: #26215C;
+        --accent-tx: #CECBF6;
+      }
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg3);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 2rem 1rem 4rem;
+    }
+
+    /* ── Card container ── */
+    .card {
+      background: var(--bg);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 2rem;
+      width: 100%;
+      max-width: 560px;
+    }
+
+    /* ── Typography ── */
+    h1 { font-size: 26px; font-weight: 600; margin-bottom: 6px; }
+    h2 { font-size: 20px; font-weight: 600; margin-bottom: 6px; }
+    .sub { font-size: 14px; color: var(--text2); margin-bottom: 1.5rem; line-height: 1.6; }
+
+    /* ── Screens ── */
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    /* ── Universe picker ── */
+    .universe-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 1.5rem;
+    }
+
+    .uni-card {
+      background: var(--bg);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1rem 0.75rem;
+      cursor: pointer;
+      text-align: center;
+      transition: border-color 0.15s, background 0.15s;
+      user-select: none;
+    }
+    .uni-card:hover { background: var(--bg2); border-color: var(--border2); }
+    .uni-card.selected { border: 2px solid var(--accent); background: var(--accent-bg); }
+
+    .uni-icon { font-size: 28px; margin-bottom: 6px; }
+    .uni-name { font-size: 13px; font-weight: 500; color: var(--text); }
+    .uni-card.selected .uni-name { color: var(--accent-tx); }
+
+    /* ── Progress ── */
+    .q-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .q-counter { font-size: 13px; color: var(--text2); }
+    .uni-label  { font-size: 13px; color: var(--text2); }
+
+    .progress-bar {
+      height: 4px;
+      background: var(--bg2);
+      border-radius: 2px;
+      margin-bottom: 1.8rem;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 4px;
+      background: var(--accent);
+      border-radius: 2px;
+      transition: width 0.35s ease;
+    }
+
+    /* ── Question ── */
+    .q-text {
+      font-size: 18px;
+      font-weight: 500;
+      color: var(--text);
+      margin-bottom: 1.2rem;
+      line-height: 1.55;
+    }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 1.5rem;
+    }
+
+    .opt-btn {
+      background: var(--bg);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 0.85rem 1rem;
+      cursor: pointer;
+      text-align: left;
+      font-size: 13px;
+      color: var(--text);
+      line-height: 1.5;
+      font-family: inherit;
+      transition: border-color 0.12s, background 0.12s;
+    }
+    .opt-btn:hover { background: var(--bg2); border-color: var(--border2); }
+    .opt-btn.chosen { border: 2px solid var(--accent); background: var(--accent-bg); color: var(--accent-tx); }
+
+    /* ── Buttons ── */
+    .btn {
+      display: inline-block;
+      background: transparent;
+      border: 0.5px solid var(--border2);
+      border-radius: var(--radius-md);
+      padding: 0.6rem 1.2rem;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text);
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.12s, transform 0.1s;
+    }
+    .btn:hover { background: var(--bg2); }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.38; pointer-events: none; }
+    .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn.primary:hover { opacity: 0.9; }
+
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 1.2rem; }
+
+    /* ── Result ── */
+    .result-hero {
+      text-align: center;
+      padding: 1.5rem;
+      background: var(--bg2);
+      border-radius: var(--radius-lg);
+      margin-bottom: 1.2rem;
+    }
+    .result-icon { font-size: 52px; margin-bottom: 10px; }
+    .result-name { font-size: 24px; font-weight: 600; margin-bottom: 4px; }
+    .result-universe { font-size: 13px; color: var(--text2); margin-bottom: 1rem; }
+    .result-desc { font-size: 14px; color: var(--text2); line-height: 1.7; margin-bottom: 1rem; }
+
+    .traits { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+    .trait-pill {
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 12px;
+      border-radius: 20px;
+      background: var(--accent-bg);
+      color: var(--accent-tx);
+    }
+
+    .score-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 1.2rem;
+    }
+    .score-box {
+      background: var(--bg2);
+      border-radius: var(--radius-md);
+      padding: 0.75rem 0.5rem;
+      text-align: center;
+    }
+    .score-val   { font-size: 20px; font-weight: 600; color: var(--text); }
+    .score-label { font-size: 11px; color: var(--text2); margin-top: 2px; }
+
+    /* ── Toast notification ── */
+    #toast {
+      position: fixed;
+      bottom: 2rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--text);
+      color: var(--bg);
+      padding: 0.65rem 1.2rem;
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      transition: transform 0.3s ease;
+      pointer-events: none;
+      white-space: nowrap;
+      z-index: 999;
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* ── Responsive ── */
+    @media (max-width: 480px) {
+      .card { padding: 1.25rem; }
+      .options-grid { grid-template-columns: 1fr; }
+      .score-row { grid-template-columns: repeat(2, 1fr); }
+      .universe-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+<div class="card">
+
+  <!-- ── SCREEN 1: Universe picker ── -->
+  <div id="screen-uni" class="screen active">
+    <h1>Personality Sorter</h1>
+    <p class="sub">Pick a universe and find out which character matches your vibe. 6 questions, instant result.</p>
+
+    <div class="universe-grid">
+      <div class="uni-card" data-uni="hp" onclick="selectUni(this)">
+        <div class="uni-icon">🧙</div>
+        <div class="uni-name">Harry Potter</div>
+      </div>
+      <div class="uni-card" data-uni="avengers" onclick="selectUni(this)">
+        <div class="uni-icon">🦾</div>
+        <div class="uni-name">Avengers</div>
+      </div>
+      <div class="uni-card" data-uni="naruto" onclick="selectUni(this)">
+        <div class="uni-icon">🌀</div>
+        <div class="uni-name">Naruto</div>
+      </div>
+    </div>
+
+    <button class="btn primary" id="start-btn" onclick="startQuiz()" disabled>
+      Start quiz →
+    </button>
+  </div>
+
+  <!-- ── SCREEN 2: Quiz ── -->
+  <div id="screen-quiz" class="screen">
+    <div class="q-header">
+      <span class="q-counter" id="q-counter">Question 1 of 6</span>
+      <span class="uni-label"  id="uni-label"></span>
+    </div>
+    <div class="progress-bar">
+      <div class="progress-fill" id="progress" style="width:0%"></div>
+    </div>
+    <p class="q-text" id="q-text"></p>
+    <div class="options-grid" id="options"></div>
+    <button class="btn" id="next-btn" onclick="nextQ()" disabled>Next</button>
+  </div>
+
+  <!-- ── SCREEN 3: Result ── -->
+  <div id="screen-result" class="screen">
+    <div class="result-hero">
+      <div class="result-icon"    id="r-icon"></div>
+      <div class="result-name"    id="r-name"></div>
+      <div class="result-universe" id="r-uni"></div>
+      <div class="result-desc"    id="r-desc"></div>
+      <div class="traits"         id="r-traits"></div>
+    </div>
+
+    <p style="font-size:13px;color:var(--text2);margin-bottom:8px;">How much of each character you are:</p>
+    <div class="score-row" id="score-row"></div>
+
+    <div class="btn-row">
+      <button class="btn" onclick="restart()">Play again</button>
+      <button class="btn primary" onclick="copyResult()">Copy result 📋</button>
+    </div>
+  </div>
+
+</div>
+
+<div id="toast">Copied to clipboard!</div>
+
+<script>
+  /* ════════════════════════════════════════
+     GAME DATA — edit this to add universes,
+     questions, or characters!
+  ════════════════════════════════════════ */
+  const DATA = {
+    hp: {
+      label: "Harry Potter",
+      questions: [
+        { text: "Your friend is in trouble. What's your move?", opts: [
+          { text: "Rush in immediately, no hesitation",      chars: { harry:2, hermione:0, ron:1, dumbledore:0 } },
+          { text: "Make a careful plan first",               chars: { harry:0, hermione:2, ron:0, dumbledore:1 } },
+          { text: "Rally everyone together",                 chars: { harry:0, hermione:0, ron:2, dumbledore:0 } },
+          { text: "Guide from a distance with wisdom",       chars: { harry:0, hermione:0, ron:0, dumbledore:2 } }
+        ]},
+        { text: "Your biggest strength is:", opts: [
+          { text: "Bravery — I never back down",             chars: { harry:2, hermione:0, ron:1, dumbledore:0 } },
+          { text: "Intelligence — I always have the answer", chars: { harry:0, hermione:2, ron:0, dumbledore:1 } },
+          { text: "Loyalty — I stick by my people",          chars: { harry:1, hermione:0, ron:2, dumbledore:0 } },
+          { text: "Wisdom — I see the bigger picture",       chars: { harry:0, hermione:1, ron:0, dumbledore:2 } }
+        ]},
+        { text: "Your ideal Friday night:", opts: [
+          { text: "Adventure — something spontaneous",       chars: { harry:2, hermione:0, ron:1, dumbledore:0 } },
+          { text: "Reading or learning something new",       chars: { harry:0, hermione:2, ron:0, dumbledore:1 } },
+          { text: "Hanging with friends and good food",      chars: { harry:1, hermione:0, ron:2, dumbledore:0 } },
+          { text: "Quiet reflection alone",                  chars: { harry:0, hermione:0, ron:0, dumbledore:2 } }
+        ]},
+        { text: "How do people see you?", opts: [
+          { text: "The hero — always in the centre",         chars: { harry:2, hermione:0, ron:0, dumbledore:0 } },
+          { text: "The smart, reliable one",                 chars: { harry:0, hermione:2, ron:0, dumbledore:1 } },
+          { text: "The fun, loyal one",                      chars: { harry:0, hermione:0, ron:2, dumbledore:0 } },
+          { text: "The mysterious wise one",                 chars: { harry:0, hermione:0, ron:0, dumbledore:2 } }
+        ]},
+        { text: "You face a tough moral choice. You:", opts: [
+          { text: "Follow your gut instantly",               chars: { harry:2, hermione:0, ron:1, dumbledore:0 } },
+          { text: "Research all angles first",               chars: { harry:0, hermione:2, ron:0, dumbledore:0 } },
+          { text: "Ask friends what they think",             chars: { harry:0, hermione:0, ron:2, dumbledore:0 } },
+          { text: "Think about the long-term outcome",       chars: { harry:0, hermione:1, ron:0, dumbledore:2 } }
+        ]},
+        { text: "Pick your vibe:", opts: [
+          { text: "Chaotic good — rules are suggestions",   chars: { harry:2, hermione:0, ron:1, dumbledore:0 } },
+          { text: "Lawful good — rules exist for a reason", chars: { harry:0, hermione:2, ron:0, dumbledore:0 } },
+          { text: "Neutral good — just vibing with friends", chars: { harry:0, hermione:0, ron:2, dumbledore:0 } },
+          { text: "True neutral — I play chess, not checkers", chars: { harry:0, hermione:0, ron:0, dumbledore:2 } }
+        ]}
+      ],
+      characters: {
+        harry:      { name:"Harry Potter",    icon:"🧙", desc:"Brave, impulsive, and fiercely loyal — you leap before you look and somehow it works out. People are drawn to your energy and trust you to lead when things get scary.", traits:["Brave","Impulsive","Loyal","Natural leader"] },
+        hermione:   { name:"Hermione Granger",icon:"📚", desc:"Brilliant and prepared for everything. You've already read the manual while everyone else is still unboxing. You're the person friends call in a crisis.", traits:["Intellectual","Prepared","Principled","Detail-oriented"] },
+        ron:        { name:"Ron Weasley",     icon:"♟️", desc:"The real MVP of the group. Funny, warm, and underrated — you hold everyone together. Loyalty is your superpower and people feel instantly comfortable around you.", traits:["Loyal","Funny","Grounded","Underrated"] },
+        dumbledore: { name:"Dumbledore",      icon:"✨", desc:"You see 10 moves ahead. Calm under pressure, you speak carefully and people lean in to listen. You've got the wisdom of someone twice your age.", traits:["Wise","Strategic","Mysterious","Patient"] }
+      }
+    },
+
+    avengers: {
+      label: "Avengers",
+      questions: [
+        { text: "Your role in a group project:", opts: [
+          { text: "I take charge and assign tasks",                chars: { ironman:2, cap:1, thor:0, natasha:0 } },
+          { text: "I set the moral direction for the team",        chars: { ironman:0, cap:2, thor:0, natasha:0 } },
+          { text: "I just do what needs doing, no fuss",           chars: { ironman:0, cap:0, thor:1, natasha:2 } },
+          { text: "I inspire everyone with big energy",            chars: { ironman:0, cap:0, thor:2, natasha:0 } }
+        ]},
+        { text: "Someone wrongs you. You:", opts: [
+          { text: "Outmanoeuvre them cleverly",                    chars: { ironman:2, cap:0, thor:0, natasha:2 } },
+          { text: "Confront them directly but fairly",             chars: { ironman:0, cap:2, thor:1, natasha:0 } },
+          { text: "Let it go — bigger fish to fry",                chars: { ironman:0, cap:0, thor:2, natasha:0 } },
+          { text: "File it away and handle it later",              chars: { ironman:0, cap:0, thor:0, natasha:2 } }
+        ]},
+        { text: "Your biggest flex:", opts: [
+          { text: "My brain — I solve problems others can't",      chars: { ironman:2, cap:0, thor:0, natasha:0 } },
+          { text: "My values — I never compromise who I am",       chars: { ironman:0, cap:2, thor:0, natasha:0 } },
+          { text: "My raw power — nobody can match it",            chars: { ironman:0, cap:0, thor:2, natasha:0 } },
+          { text: "My adaptability — I win in any situation",      chars: { ironman:1, cap:0, thor:0, natasha:2 } }
+        ]},
+        { text: "Pick your vibe:", opts: [
+          { text: "Work hard, play harder",                        chars: { ironman:2, cap:0, thor:1, natasha:0 } },
+          { text: "Discipline every single day",                   chars: { ironman:0, cap:2, thor:0, natasha:1 } },
+          { text: "Born for greatness, no apologies",              chars: { ironman:1, cap:0, thor:2, natasha:0 } },
+          { text: "Calm, calculated, always watching",             chars: { ironman:0, cap:0, thor:0, natasha:2 } }
+        ]},
+        { text: "You're in danger. First instinct:", opts: [
+          { text: "Build or hack something to escape",             chars: { ironman:2, cap:0, thor:0, natasha:0 } },
+          { text: "Protect everyone around you first",             chars: { ironman:0, cap:2, thor:1, natasha:0 } },
+          { text: "Attack first, ask questions later",             chars: { ironman:0, cap:0, thor:2, natasha:0 } },
+          { text: "Disappear and reappear with the upper hand",    chars: { ironman:0, cap:0, thor:0, natasha:2 } }
+        ]},
+        { text: "Your friends would say you're:", opts: [
+          { text: "Brilliant but kind of a lot",                   chars: { ironman:2, cap:0, thor:0, natasha:0 } },
+          { text: "Dependable and principled",                     chars: { ironman:0, cap:2, thor:0, natasha:0 } },
+          { text: "Loud, fun, impossible to ignore",               chars: { ironman:1, cap:0, thor:2, natasha:0 } },
+          { text: "Quiet but the most dangerous in the room",      chars: { ironman:0, cap:0, thor:0, natasha:2 } }
+        ]}
+      ],
+      characters: {
+        ironman: { name:"Iron Man",       icon:"🦾", desc:"Genius-level intellect with the ego to match. You solve problems no one else can and you're not shy about it. Underneath the confidence is someone who genuinely cares deeply.", traits:["Genius","Confident","Resourceful","Protective"] },
+        cap:     { name:"Captain America",icon:"🛡️", desc:"You are the moral compass. People look to you when things fall apart. You'd rather fail doing the right thing than succeed doing the wrong one.", traits:["Principled","Brave","Selfless","Inspiring"] },
+        thor:    { name:"Thor",           icon:"⚡", desc:"Born to stand out. You bring the energy everywhere you go and people can't ignore you. You're powerful, passionate, and fiercely protective of those you love.", traits:["Powerful","Passionate","Bold","Loyal"] },
+        natasha: { name:"Black Widow",    icon:"🕷️", desc:"The smartest person in the room who never needs to say it. Cool under pressure, impossible to rattle — people underestimate you and you prefer it that way.", traits:["Strategic","Calm","Adaptable","Lethal"] }
+      }
+    },
+
+    naruto: {
+      label: "Naruto",
+      questions: [
+        { text: "Your approach to challenges:", opts: [
+          { text: "All-out, full energy, never give up",     chars: { naruto:2, sasuke:0, sakura:0, kakashi:0 } },
+          { text: "Precise, calculated, always efficient",   chars: { naruto:0, sasuke:2, sakura:0, kakashi:1 } },
+          { text: "Smart — I use my head more than brawn",   chars: { naruto:0, sasuke:0, sakura:2, kakashi:1 } },
+          { text: "Relaxed but deadly when it matters",      chars: { naruto:0, sasuke:0, sakura:0, kakashi:2 } }
+        ]},
+        { text: "What drives you most?", opts: [
+          { text: "Being recognised and proving myself",     chars: { naruto:2, sasuke:1, sakura:0, kakashi:0 } },
+          { text: "Becoming the strongest, no matter what",  chars: { naruto:1, sasuke:2, sakura:0, kakashi:0 } },
+          { text: "Protecting the people I love",            chars: { naruto:1, sasuke:0, sakura:2, kakashi:1 } },
+          { text: "Guiding the next generation",             chars: { naruto:0, sasuke:0, sakura:0, kakashi:2 } }
+        ]},
+        { text: "Your social vibe:", opts: [
+          { text: "Loud, open, zero filter",                 chars: { naruto:2, sasuke:0, sakura:0, kakashi:0 } },
+          { text: "Lone wolf — I work better alone",         chars: { naruto:0, sasuke:2, sakura:0, kakashi:0 } },
+          { text: "Small close circle, quality over quantity",chars: { naruto:0, sasuke:0, sakura:2, kakashi:0 } },
+          { text: "Mentor figure — wise, calm, dependable",  chars: { naruto:0, sasuke:0, sakura:0, kakashi:2 } }
+        ]},
+        { text: "Pick your energy:", opts: [
+          { text: "Sunshine and instant noodles",            chars: { naruto:2, sasuke:0, sakura:0, kakashi:0 } },
+          { text: "Dark academia brooding",                  chars: { naruto:0, sasuke:2, sakura:0, kakashi:0 } },
+          { text: "Organised chaos",                         chars: { naruto:0, sasuke:0, sakura:2, kakashi:0 } },
+          { text: "Perpetually late but always perfect",     chars: { naruto:0, sasuke:0, sakura:0, kakashi:2 } }
+        ]},
+        { text: "When a friend is suffering:", opts: [
+          { text: "I refuse to give up on them, ever",       chars: { naruto:2, sasuke:0, sakura:1, kakashi:0 } },
+          { text: "I respect their choice even if it hurts", chars: { naruto:0, sasuke:2, sakura:0, kakashi:1 } },
+          { text: "I stay by their side constantly",         chars: { naruto:1, sasuke:0, sakura:2, kakashi:0 } },
+          { text: "I teach them to become stronger",         chars: { naruto:0, sasuke:0, sakura:0, kakashi:2 } }
+        ]},
+        { text: "Your life motto:", opts: [
+          { text: "Never go back on my word",                chars: { naruto:2, sasuke:0, sakura:0, kakashi:0 } },
+          { text: "Power is the only truth",                 chars: { naruto:0, sasuke:2, sakura:0, kakashi:0 } },
+          { text: "Strength comes from those you protect",   chars: { naruto:1, sasuke:0, sakura:2, kakashi:0 } },
+          { text: "Those who abandon their friends are worse than scum", chars: { naruto:0, sasuke:0, sakura:0, kakashi:2 } }
+        ]}
+      ],
+      characters: {
+        naruto:  { name:"Naruto Uzumaki", icon:"🌀", desc:"Pure determination in human form. You've been underestimated your whole life and you use it as fuel. Your belief in people is your greatest strength — and it's infectious.", traits:["Determined","Never gives up","Warm-hearted","Loud"] },
+        sasuke:  { name:"Sasuke Uchiha",  icon:"🔥", desc:"Intense, focused, and absolutely elite. You don't need anyone's approval and you know exactly what you want. You're drawn to mastery and you don't settle for less.", traits:["Intense","Powerful","Independent","Driven"] },
+        sakura:  { name:"Sakura Haruno",  icon:"🌸", desc:"Underrated but absolutely formidable. You've grown through every challenge thrown at you. Smart, caring, and tougher than people expect — you come through when it counts.", traits:["Resilient","Caring","Smart","Fierce"] },
+        kakashi: { name:"Kakashi Hatake", icon:"📖", desc:"Effortlessly cool with depth most people never see. You're always a step ahead and you've been through enough to stay calm in any storm. People trust you without knowing why.", traits:["Calm","Wise","Mysterious","Elite"] }
+      }
+    }
+  };
+
+  /* ════════════════════════════════════════
+     GAME STATE
+  ════════════════════════════════════════ */
+  let selectedUni = null;
+  let questions   = [];
+  let answers     = [];
+  let currentQ    = 0;
+
+  /* ════════════════════════════════════════
+     UNIVERSE SELECTION
+  ════════════════════════════════════════ */
+  function selectUni(el) {
+    document.querySelectorAll('.uni-card').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+    selectedUni = el.dataset.uni;
+    document.getElementById('start-btn').disabled = false;
+  }
+
+  /* ════════════════════════════════════════
+     START QUIZ
+  ════════════════════════════════════════ */
+  function startQuiz() {
+    if (!selectedUni) return;
+    questions = DATA[selectedUni].questions;
+    answers   = new Array(questions.length).fill(null);
+    currentQ  = 0;
+    document.getElementById('uni-label').textContent = DATA[selectedUni].label;
+    showScreen('screen-quiz');
+    renderQuestion();
+  }
+
+  /* ════════════════════════════════════════
+     RENDER QUESTION
+  ════════════════════════════════════════ */
+  function renderQuestion() {
+    const q = questions[currentQ];
+
+    document.getElementById('q-counter').textContent =
+      'Question ' + (currentQ + 1) + ' of ' + questions.length;
+    document.getElementById('progress').style.width =
+      Math.round((currentQ / questions.length) * 100) + '%';
+    document.getElementById('q-text').textContent = q.text;
+
+    const grid = document.getElementById('options');
+    grid.innerHTML = '';
+    q.opts.forEach((opt, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'opt-btn' + (answers[currentQ] === i ? ' chosen' : '');
+      btn.textContent = opt.text;
+      btn.onclick = () => selectOption(i);
+      grid.appendChild(btn);
+    });
+
+    const nextBtn = document.getElementById('next-btn');
+    nextBtn.disabled = (answers[currentQ] === null);
+    nextBtn.textContent = (currentQ === questions.length - 1) ? 'See my result →' : 'Next →';
+  }
+
+  /* ════════════════════════════════════════
+     SELECT OPTION
+  ════════════════════════════════════════ */
+  function selectOption(index) {
+    answers[currentQ] = index;
+    document.querySelectorAll('.opt-btn').forEach((b, j) => {
+      b.classList.toggle('chosen', j === index);
+    });
+    document.getElementById('next-btn').disabled = false;
+  }
+
+  /* ════════════════════════════════════════
+     NEXT QUESTION / SHOW RESULT
+  ════════════════════════════════════════ */
+  function nextQ() {
+    if (answers[currentQ] === null) return;
+    if (currentQ < questions.length - 1) {
+      currentQ++;
+      renderQuestion();
+    } else {
+      computeAndShowResult();
+    }
+  }
+
+  /* ════════════════════════════════════════
+     COMPUTE RESULT
+  ════════════════════════════════════════ */
+  function computeAndShowResult() {
+    const chars = DATA[selectedUni].characters;
+    const scores = {};
+    Object.keys(chars).forEach(c => scores[c] = 0);
+
+    questions.forEach((q, qi) => {
+      if (answers[qi] !== null) {
+        const pts = q.opts[answers[qi]].chars;
+        Object.keys(pts).forEach(c => { scores[c] = (scores[c] || 0) + pts[c]; });
+      }
+    });
+
+    const winner = Object.keys(scores).reduce((a, b) => scores[a] >= scores[b] ? a : b);
+    const ch     = chars[winner];
+    const total  = Object.values(scores).reduce((a, b) => a + b, 0) || 1;
+
+    document.getElementById('r-icon').textContent  = ch.icon;
+    document.getElementById('r-name').textContent  = ch.name;
+    document.getElementById('r-uni').textContent   = DATA[selectedUni].label + ' universe';
+    document.getElementById('r-desc').textContent  = ch.desc;
+    document.getElementById('r-traits').innerHTML  =
+      ch.traits.map(t => '<span class="trait-pill">' + t + '</span>').join('');
+
+    document.getElementById('score-row').innerHTML =
+      Object.entries(scores).map(([c, s]) => `
+        <div class="score-box">
+          <div class="score-val">${Math.round(s / total * 100)}%</div>
+          <div class="score-label">${chars[c].name.split(' ')[0]}</div>
+        </div>`).join('');
+
+    showScreen('screen-result');
+  }
+
+  /* ════════════════════════════════════════
+     COPY RESULT TO CLIPBOARD
+  ════════════════════════════════════════ */
+  function copyResult() {
+    const name = document.getElementById('r-name').textContent;
+    const uni  = document.getElementById('r-uni').textContent;
+    const desc = document.getElementById('r-desc').textContent;
+    const text =
+      'I just took the Personality Sorter!\n\n' +
+      'I got: ' + name + ' (' + uni + ')\n\n' +
+      '"' + desc + '"\n\n' +
+      'Try it yourself!';
+
+    navigator.clipboard.writeText(text).then(() => showToast('Copied to clipboard!'));
+  }
+
+  /* ════════════════════════════════════════
+     RESTART
+  ════════════════════════════════════════ */
+  function restart() {
+    selectedUni = null;
+    answers     = [];
+    currentQ    = 0;
+    document.querySelectorAll('.uni-card').forEach(c => c.classList.remove('selected'));
+    document.getElementById('start-btn').disabled = true;
+    showScreen('screen-uni');
+  }
+
+  /* ════════════════════════════════════════
+     HELPERS
+  ════════════════════════════════════════ */
+  function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+  }
+</script>
+</body>
+</html>
